@@ -2,7 +2,8 @@
 
 from .account import Account
 from .dataset import Dataset
+from .monitor import MonitorBatch, MonitorRequest
 from .review import Review
 from .run import Run
 
-__all__ = ['Account', 'Dataset', 'Review', 'Run']
+__all__ = ['Account', 'Dataset', 'MonitorBatch', 'MonitorRequest', 'Review', 'Run']

@@ -25,11 +25,20 @@ API 默认监听 `127.0.0.1:19342`。接口文档在 `/api/docs`，机器可读�
 3. `POST /api/runs` 提交 `dataset_id`、`label` 和可选的 `settings`。响应包含运行 ID 及最终状态。`GET /api/runs/{id}` 返回业务指标、表格或失败原因。
 4. 负责人调用 `POST /api/runs/{id}/review`，提交 `decision`（`approved` 或 `rejected`）和 `note`。批准后可通过 `GET /api/runs/{id}/export/{table_key}` 下载业务表。表名和字段从运行结果取得。
 
+### 返听稿
+
+在已完成的拆分运行上建立返听批次，把按成分的衰减申请并发提交，封存后生成压低指定成分的四麦返听波形，整段复核合格才可导出。
+
+1. `POST /api/monitors` 提交 `run_id`、`label` 和可选的 `settings`（`protection_limit` 保护段逐点改动上限、`gain_slew_limit` 同成分相邻点增益差上限），建立处于 `open` 状态的批次。
+2. `POST /api/monitors/{id}/requests` 提交 `label` 和 `curves`：`{"ic_3": [{"sample_index": 160, "attenuation": 0.8}, ...]}`。控制点之间按折线插值，首末点之外保持端点值。多份申请可并发提交。
+3. `POST /api/monitors/{id}/seal` 封存整批申请，封存后不再接受新申请。`POST /api/monitors/{id}/generate` 生成返听稿：各曲线按各自兑现比例等比缩放，同成分衰减相加不超过其全部贡献，先最大化最低兑现比例，再抬高其余申请。
+4. `GET /api/monitors/{id}` 查看指标、复核表和四张结果表；`GET /api/monitors/{id}/export/{table_key}` 在整段复核合格后可下载 `monitor_mix`、`monitor_gains`、`request_scaling`、`monitor_validation`。来源运行经复核通过后，读者亦可查看并导出。
+
 ## 代码与配置
 
-- `backend/src/domain` 实现数据规范、模拟样本和业务算法。
-- `backend/src/services` 与 `backend/src/models` 实现台账、计算、用户权限和复核记录。
+- `backend/src/domain` 实现数据规范、模拟样本、拆分与返听算法。
+- `backend/src/services` 与 `backend/src/models` 实现台账、计算、返听批次、用户权限和复核记录。
 - `backend/src/routes`、`schemas` 和 `controllers` 提供 FastAPI 接口与输入输出约束。
-- `backend/migrations` 和 `backend/scripts` 提供 SQLite 初始化和可重复执行的演示数据装载。
+- `backend/migrations` 和 `backend/scripts` 提供 SQLite 初始化、演示数据装载及返听稿领域检查（`backend/scripts/monitor_checks.py`）。
 
 可在 `.env` 中配置 `BACKEND_PORT`、`SEED_DEMO` 和 `JWT_SECRET`。演示账号、默认签名密钥及模拟台账用于本地验证。启用演示数据也可执行 `docker compose exec -T backend python -m scripts.seed_demo`。

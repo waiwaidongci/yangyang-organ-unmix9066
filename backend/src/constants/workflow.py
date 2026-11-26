@@ -15,3 +15,11 @@ class RunStatus(StrEnum):
 class Decision(StrEnum):
     APPROVED = 'approved'
     REJECTED = 'rejected'
+
+
+class MonitorStatus(StrEnum):
+    OPEN = 'open'
+    SEALED = 'sealed'
+    GENERATING = 'generating'
+    GENERATED = 'generated'
+    FAILED = 'failed'
